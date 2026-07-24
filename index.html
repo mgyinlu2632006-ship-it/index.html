@@ -1,0 +1,593 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TikTok UI Pro Clone</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+            -webkit-tap-highlight-color: transparent;
+        }
+        body {
+            background-color: #121212;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+        }
+        
+        /* Mobile Screen Wrapper */
+        .tiktok-app {
+            width: 100%;
+            max-width: 412px;
+            height: 100vh;
+            background-color: #000;
+            position: relative;
+            overflow: hidden;
+            box-shadow: 0 4px 25px rgba(0,0,0,0.5);
+        }
+
+        /* Top Header Navigation */
+        .top-nav {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 20px;
+            padding: 25px 15px 15px 15px;
+            z-index: 10;
+            color: rgba(255, 255, 255, 0.6);
+            font-size: 17px;
+            font-weight: 600;
+            background: linear-gradient(to bottom, rgba(0,0,0,0.4), rgba(0,0,0,0));
+        }
+        .top-nav .active {
+            color: #fff;
+            border-bottom: 2px solid #fff;
+            padding-bottom: 4px;
+        }
+        .top-nav .icon {
+            position: absolute;
+            font-size: 20px;
+            cursor: pointer;
+        }
+        .top-nav .live-icon { left: 20px; }
+        .top-nav .search-icon { right: 20px; }
+
+        /* Full Screen Video Scroll Container (Scroll Snap) */
+        .video-feed {
+            width: 100%;
+            height: 100%;
+            overflow-y: scroll;
+            scroll-snap-type: y mandatory;
+            scrollbar-width: none;
+        }
+        .video-feed::-webkit-scrollbar {
+            display: none;
+        }
+
+        /* Video Slide Container */
+        .video-slide {
+            width: 100%;
+            height: 100%;
+            scroll-snap-align: start;
+            position: relative;
+            background-color: #000;
+        }
+
+        /* Video Styling */
+        .video-slide video {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            position: absolute;
+            top: 0;
+            left: 0;
+            z-index: 1;
+        }
+
+        /* Center Play/Pause & Audio State Overlays */
+        .play-status-overlay {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%) scale(1);
+            font-size: 65px;
+            color: rgba(255,255,255,0.7);
+            opacity: 0;
+            z-index: 5;
+            pointer-events: none;
+            transition: transform 0.2s, opacity 0.2s;
+        }
+        .play-status-overlay.show {
+            opacity: 1;
+            transform: translate(-50%, -50%) scale(1.1);
+        }
+
+        /* Double Tap Heart Burst Effect */
+        .heart-burst {
+            position: absolute;
+            font-size: 90px;
+            animation: burstEffect 0.7s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
+            pointer-events: none;
+            z-index: 6;
+        }
+        @keyframes burstEffect {
+            0% { transform: scale(0) rotate(-15deg); opacity: 0; }
+            50% { transform: scale(1.3) rotate(10deg); opacity: 0.9; }
+            100% { transform: scale(1) rotate(0deg); opacity: 0; }
+        }
+
+        /* Right Side Controls */
+        .side-bar {
+            position: absolute;
+            right: 12px;
+            bottom: 110px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 18px;
+            z-index: 8;
+        }
+        .profile-wrapper {
+            position: relative;
+            margin-bottom: 8px;
+            cursor: pointer;
+        }
+        .profile-icon {
+            width: 46px;
+            height: 46px;
+            background: #fff;
+            border-radius: 50%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 26px;
+            border: 2px solid #fff;
+        }
+        .follow-plus {
+            position: absolute;
+            bottom: -6px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: #ff0050;
+            color: white;
+            border-radius: 50%;
+            width: 18px;
+            height: 18px;
+            font-size: 13px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-weight: bold;
+            transition: transform 0.2s;
+        }
+        .profile-wrapper:hover .follow-plus {
+            transform: translateX(-50%) scale(0); /* Follow နှိပ်ပြီးရင် ပျောက်သွားမယ့် ပုံစံ */
+        }
+        .action-btn {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            color: #fff;
+            cursor: pointer;
+        }
+        .action-icon {
+            font-size: 35px;
+            text-shadow: 0 2px 5px rgba(0,0,0,0.6);
+            transition: transform 0.1s;
+        }
+        .action-btn span {
+            font-size: 12px;
+            font-weight: 500;
+            margin-top: 3px;
+            text-shadow: 0 1px 3px rgba(0,0,0,0.8);
+        }
+
+        /* Vinyl Music Disc Rotation */
+        .music-disc {
+            width: 40px;
+            height: 40px;
+            background: linear-gradient(45deg, #111, #444);
+            border-radius: 50%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 22px;
+            border: 4px solid #222;
+            animation: spinDisc 4s linear infinite;
+        }
+        .video-slide.paused .music-disc {
+            animation-play-state: paused; /* ဗီဒီယိုရပ်ရင် သီချင်းခွေပါရပ်မယ် */
+        }
+        @keyframes spinDisc {
+            100% { transform: rotate(360deg); }
+        }
+
+        /* Left Bottom Video Info overlay */
+        .bottom-info {
+            position: absolute;
+            left: 15px;
+            bottom: 85px;
+            color: white;
+            z-index: 8;
+            max-width: 75%;
+            text-shadow: 0 1px 4px rgba(0,0,0,0.7);
+        }
+        .username {
+            font-weight: bold;
+            font-size: 16px;
+            margin-bottom: 6px;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+        .caption {
+            font-size: 14px;
+            line-height: 1.4;
+            margin-bottom: 8px;
+        }
+        .music-track {
+            font-size: 13px;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        /* App Bottom Tab Navigation Bar */
+        .bottom-nav {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            width: 100%;
+            background: #000;
+            border-top: 0.5px solid rgba(255,255,255,0.15);
+            display: flex;
+            justify-content: space-around;
+            align-items: center;
+            padding: 10px 0 15px 0;
+            z-index: 10;
+        }
+        .nav-item {
+            color: #a9a9a9;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            font-size: 10px;
+            cursor: pointer;
+        }
+        .nav-item.active {
+            color: #fff;
+        }
+        .nav-icon {
+            font-size: 24px;
+            margin-bottom: 2px;
+        }
+        
+        /* TikTok Core Center Plus Button Style */
+        .tiktok-add-btn {
+            width: 46px;
+            height: 28px;
+            position: relative;
+            background: #fff;
+            border-radius: 8px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 18px;
+            font-weight: bold;
+            color: #000;
+        }
+        .tiktok-add-btn::before {
+            content: '';
+            position: absolute;
+            left: -3px;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            background: #00f2fe;
+            border-radius: 8px;
+            z-index: -1;
+        }
+        .tiktok-add-btn::after {
+            content: '';
+            position: absolute;
+            right: -3px;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            background: #fe0947;
+            border-radius: 8px;
+            z-index: -2;
+        }
+    </style>
+</head>
+<body>
+
+<div class="tiktok-app">
+    
+    <div class="top-nav">
+        <span class="icon live-icon">📺</span>
+        <span>Following</span>
+        <span class="active">For You</span>
+        <span class="icon search-icon">🔍</span>
+    </div>
+
+    <div class="video-feed" id="videoFeed">
+        
+        <div class="video-slide" id="slide1">
+            <video src="https://assets.mixkit.co/videos/preview/mixkit-girl-in-neon-sign-lighting-12343-large.mp4" loop playsinline autoplay muted></video>
+            <div class="play-status-overlay">🔊</div>
+            
+            <div class="bottom-info">
+                <div class="username">@mocha_developer <span>✓</span></div>
+                <div class="caption">Building TikTok Clone with full Javascript logic! Click screen to unmute audio 🔊 #coding #ui #tiktok</div>
+                <div class="music-track">🎵 original sound - Mocha Dev</div>
+            </div>
+
+            <div class="side-bar">
+                <div class="profile-wrapper" onclick="this.querySelector('.follow-plus').style.transform='scale(0)'">
+                    <div class="profile-icon">👨‍💻</div>
+                    <div class="follow-plus">+</div>
+                </div>
+                <div class="action-btn" onclick="toggleLike(this, event)">
+                    <div class="action-icon">🤍</div>
+                    <span class="like-count">45.2K</span>
+                </div>
+                <div class="action-btn" onclick="alert('Comments Section Opening...')">
+                    <div class="action-icon">💬</div>
+                    <span>812</span>
+                </div>
+                <div class="action-btn" onclick="toggleBookmark(this, event)">
+                    <div class="action-icon">🤍</div>
+                    <span>2.3K</span>
+                </div>
+                <div class="action-btn" onclick="alert('Shared successfully!')">
+                    <div class="action-icon">↩️</div>
+                    <span>Share</span>
+                </div>
+                <div class="music-disc">💿</div>
+            </div>
+        </div>
+
+        <div class="video-slide" id="slide2">
+            <video src="https://assets.mixkit.co/videos/preview/mixkit-vertical-shot-of-a-dj-playing-music-at-a-club-42095-large.mp4" loop playsinline muted></video>
+            <div class="play-status-overlay">🔊</div>
+            
+            <div class="bottom-info">
+                <div class="username">@edm_vibes</div>
+                <div class="caption">Tonight's club lighting hit different! Drop your favorite DJ below 🔥🎧 #dj #party #remix</div>
+                <div class="music-track">🎵 Night Club Remix - Remix Zone</div>
+            </div>
+
+            <div class="side-bar">
+                <div class="profile-wrapper" onclick="this.querySelector('.follow-plus').style.transform='scale(0)'">
+                    <div class="profile-icon">🎧</div>
+                    <div class="follow-plus">+</div>
+                </div>
+                <div class="action-btn" onclick="toggleLike(this, event)">
+                    <div class="action-icon">🤍</div>
+                    <span class="like-count">112K</span>
+                </div>
+                <div class="action-btn" onclick="alert('Comments Section Opening...')">
+                    <div class="action-icon">💬</div>
+                    <span>1,894</span>
+                </div>
+                <div class="action-btn" onclick="toggleBookmark(this, event)">
+                    <div class="action-icon">🤍</div>
+                    <span>12.5K</span>
+                </div>
+                <div class="action-btn" onclick="alert('Shared successfully!')">
+                    <div class="action-icon">↩️</div>
+                    <span>Share</span>
+                </div>
+                <div class="music-disc">📀</div>
+            </div>
+        </div>
+
+        <div class="video-slide" id="slide3">
+            <video src="https://assets.mixkit.co/videos/preview/mixkit-cyberpunk-look-of-a-woman-with-glasses-in-neon-40019-large.mp4" loop playsinline muted></video>
+            <div class="play-status-overlay">🔊</div>
+            
+            <div class="bottom-info">
+                <div class="username">@cyber_retro</div>
+                <div class="caption">Cyberpunk aesthetic vibes 🌌 Futuristic 2026 concepts. Rate this 1-10! #cyberpunk #neon #retro</div>
+                <div class="music-track">🎵 Synthwave Drive - Retro Wave</div>
+            </div>
+
+            <div class="side-bar">
+                <div class="profile-wrapper" onclick="this.querySelector('.follow-plus').style.transform='scale(0)'">
+                    <div class="profile-icon">👩‍🎤</div>
+                    <div class="follow-plus">+</div>
+                </div>
+                <div class="action-btn" onclick="toggleLike(this, event)">
+                    <div class="action-icon">🤍</div>
+                    <span class="like-count">89.4K</span>
+                </div>
+                <div class="action-btn" onclick="alert('Comments Section Opening...')">
+                    <div class="action-icon">💬</div>
+                    <span>543</span>
+                </div>
+                <div class="action-btn" onclick="toggleBookmark(this, event)">
+                    <div class="action-icon">🤍</div>
+                    <span>4.1K</span>
+                </div>
+                <div class="action-btn" onclick="alert('Shared successfully!')">
+                    <div class="action-icon">↩️</div>
+                    <span>Share</span>
+                </div>
+                <div class="music-disc">💿</div>
+            </div>
+        </div>
+
+    </div>
+
+    <div class="bottom-nav">
+        <div class="nav-item active">
+            <div class="nav-icon">🏠</div>
+            <span>Home</span>
+        </div>
+        <div class="nav-item" onclick="alert('Friends tab feature coming soon!')">
+            <div class="nav-icon">👥</div>
+            <span>Friends</span>
+        </div>
+        <div class="nav-item" onclick="alert('Camera opening...')">
+            <div class="tiktok-add-btn">+</div>
+        </div>
+        <div class="nav-item" onclick="alert('Inbox/Messages view opening...')">
+            <div class="nav-icon">💬</div>
+            <span>Inbox</span>
+        </div>
+        <div class="nav-item" onclick="alert('Your TikTok Profile opening...')">
+            <div class="nav-icon">👤</div>
+            <span>Profile</span>
+        </div>
+    </div>
+
+</div>
+
+<script>
+    const feed = document.getElementById('videoFeed');
+    const slides = document.querySelectorAll('.video-slide');
+    let isGlobalMuted = true; // Browser Policy ကြောင့် ပထမဆုံးဝင်လျှင် အသံပိတ်ထားမည်
+
+    // ၁။ Auto Play logic when Swiping (ဆွဲချလိုက်လို့ မြင်ကွင်းထဲရောက်လာတဲ့ ဗီဒီယိုပဲ ပွင့်စေမယ့်စနစ်)
+    const observerOptions = {
+        root: feed,
+        style: null,
+        threshold: 0.6 // ဗီဒီယို ၆၀% မြင်ရပြီဆိုတာနဲ့ Play မည်
+    };
+
+    const observer = new IntersectionObserver((entries) => {
+        entries.forEach(entry => {
+            const video = entry.target.querySelector('video');
+            if (entry.isIntersecting) {
+                video.muted = isGlobalMuted;
+                video.play().catch(err => console.log("Autoplay blocked"));
+                entry.target.classList.remove('paused');
+            } else {
+                video.pause();
+                video.currentTime = 0; // မမြင်ရတော့တဲ့ဗီဒီယိုကို အစပြန်တင်ထားမည်
+            }
+        });
+    }, observerOptions);
+
+    slides.forEach(slide => observer.observe(slide));
+
+    // ၂။ Single Tap (Play/Pause/Mute Toggle) နဲ့ Double Tap (Like Event) ခွဲခြားခြင်း
+    slides.forEach(slide => {
+        let lastTap = 0;
+        slide.addEventListener('click', function(e) {
+            // အကယ်၍ Side bar ခလုတ်တွေကို နှိပ်မိရင် Video ကို သွားမသက်ရောက်စေရန်
+            if(e.target.closest('.side-bar') || e.target.closest('.bottom-info')) return;
+
+            const currentTime = new Date().getTime();
+            const tapLength = currentTime - lastTap;
+            
+            if (tapLength < 300 && tapLength > 0) {
+                // Double Tap ဖြစ်ခဲ့လျှင် Like လုပ်မည်
+                handleDoubleTap(slide, e);
+            } else {
+                // Single Tap ဖြစ်ခဲ့လျှင် Mute ဖြုတ်ခြင်း သို့မဟုတ် Play/Pause လုပ်ခြင်း
+                setTimeout(() => {
+                    const doubleTapChecked = new Date().getTime() - lastTap;
+                    if (doubleTapChecked >= 300) { 
+                        handleSingleTap(slide);
+                    }
+                }, 200);
+            }
+            lastTap = currentTime;
+        });
+    });
+
+    function handleSingleTap(slide) {
+        const video = slide.querySelector('video');
+        const overlay = slide.querySelector('.play-status-overlay');
+
+        if (isGlobalMuted) {
+            // ပထမဆုံးတစ်ချက်နှိပ်ရင် ဖုန်းအသံအားလုံးကို တစ်ခါတည်းဖွင့်ပေးမည်
+            isGlobalMuted = false;
+            slides.forEach(s => s.querySelector('video').muted = false);
+            overlay.innerText = "🔊";
+        } else {
+            // နောက်ပိုင်းနှိပ်ရင် Play / Pause ပြောင်းလဲပေးမည်
+            if (video.paused) {
+                video.play();
+                slide.classList.remove('paused');
+                overlay.innerText = "▶";
+            } else {
+                video.pause();
+                slide.classList.add('paused');
+                overlay.innerText = "⏸";
+            }
+        }
+
+        // Overlay Icon လေးကို ခဏပြပြီး ပြန်ဖျောက်မည်
+        overlay.classList.add('show');
+        setTimeout(() => overlay.classList.remove('show'), 500);
+    }
+
+    // ၃။ Double Tap ကြောင့် နှလုံးသားပုံထွက်လာစေခြင်း
+    function handleDoubleTap(slide, event) {
+        const likeBtn = slide.querySelector('.action-btn');
+        const icon = likeBtn.querySelector('.action-icon');
+        
+        if(icon.innerText === '🤍') {
+            toggleLike(likeBtn, event);
+        }
+
+        const rect = slide.getBoundingClientRect();
+        const x = event.clientX - rect.left;
+        const y = event.clientY - rect.top;
+
+        const heart = document.createElement('div');
+        heart.className = 'heart-burst';
+        heart.innerText = '❤️';
+        heart.style.left = (x - 45) + 'px';
+        heart.style.top = (y - 45) + 'px';
+
+        slide.appendChild(heart);
+        setTimeout(() => heart.remove(), 700);
+    }
+
+    // ၄။ Sidebar UI Likes Toggle 
+    function toggleLike(btn, event) {
+        if(event) event.stopPropagation();
+        const icon = btn.querySelector('.action-icon');
+        const countSpan = btn.querySelector('.like-count');
+        
+        if (icon.innerText === '🤍') {
+            icon.innerText = '❤️';
+            icon.style.color = '#ff0050';
+            countSpan.style.color = '#ff0050';
+        } else {
+            icon.innerText = '🤍';
+            icon.style.color = '#fff';
+            countSpan.style.color = '#fff';
+        }
+    }
+
+    // ၅။ Sidebar Bookmark Toggle
+    function toggleBookmark(btn, event) {
+        if(event) event.stopPropagation();
+        const icon = btn.querySelector('.action-icon');
+        if (icon.innerText === '🤍') {
+            icon.innerText = '🟨';
+            icon.style.color = '#ffcc00';
+        } else {
+            icon.innerText = '🤍';
+            icon.style.color = '#fff';
+        }
+    }
+</script>
+
+</body>
+</html>
+
